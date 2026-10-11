@@ -6,7 +6,9 @@ flowchart TD
     Trainer --> Factory[EnvironmentManager: isolated seeded world generation]
     Factory --> Train[Training world pool]
     Factory --> Eval[Disjoint held-out world pool]
-    Train --> Step[SB3 PPO or DQN transitions]
+    Trainer --> Backend[Backend factory: vectorization and model components]
+    Backend --> Step
+    Train --> Step[SB3 PPO, DQN or A2C transitions]
     Step --> Boundary[Episode boundary: restore template and advance pending curriculum]
     Step --> Metrics[CurriculumCallback: record metrics without resetting env]
     Step --> Periodic[FixedWorldEvalCallback: fixed schedule and episode count]

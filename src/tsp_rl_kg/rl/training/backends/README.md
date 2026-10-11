@@ -6,7 +6,7 @@ Owns backend abstraction contracts and concrete algorithm backend adapters used 
 ## Main identifiers
 - `TrainingBackend` protocol (`base.py`): core backend contract (`build`, `train`, `predict`, `save`, `collect_metrics`).
 - Data/contract types in `base.py`: `CurriculumDecision`, `Transition`, `SequenceBatch`, `TransitionCollectionStats`, plus evaluator/curriculum/metrics/trajectory-related protocols.
-- `SB3TrainingBackend` (`sb3.py`): Stable-Baselines3 implementation (PPO/DQN) with monitoring, callbacks, evaluation, and metric extraction.
+- `SB3TrainingBackend` (`sb3.py`): Stable-Baselines3 implementation (PPO/DQN/A2C) with monitoring, callbacks, evaluation, and metric extraction.
 - Re-export surface in `__init__.py` for protocol-oriented imports.
 
 ## Inputs / outputs and neighboring package interactions
@@ -29,3 +29,7 @@ Owns backend abstraction contracts and concrete algorithm backend adapters used 
 - `tests/test_training_backends.py`
 - `tests/test_training_entrypoints.py`
 - `tests/test_evaluation.py`
+
+Backend factories receive raw Gym environments and worker factories. SB3 owns vectorization,
+monitoring, normalization, deadlines, and callbacks. The protocol exposes progress, loading,
+closure, and artifact suffixes so orchestration does not access the concrete model.

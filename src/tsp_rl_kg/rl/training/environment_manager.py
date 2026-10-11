@@ -31,6 +31,8 @@ class EnvironmentManager:
         curriculum_config=None,
         evaluation_config=None,
         gamma=0.99,
+        knowledge_graph_config=None,
+        representation_factory=None,
     ):
         self.game_manager_config = typed(game_manager_config, GameManagerConfig)
         self.simulation_manager_config = typed(simulation_manager_config, SimulationManagerConfig)
@@ -44,6 +46,8 @@ class EnvironmentManager:
         self.curriculum_config = curriculum_config or CurriculumConfig()
         self.evaluation_config = evaluation_config or EvaluationConfig()
         self.gamma = gamma
+        self.knowledge_graph_config = knowledge_graph_config
+        self.representation_factory = representation_factory
         self.pools = {}
 
     def _pool(self, label, count, excluded=()):
@@ -98,7 +102,11 @@ class EnvironmentManager:
     def _make(self, templates, *, evaluation=False, worker=0):
         games = [
             GameManager(
-                config=self.game_manager_config, feature_encoder=self.feature_encoder, template=t
+                config=self.game_manager_config,
+                feature_encoder=self.feature_encoder,
+                template=t,
+                knowledge_graph_config=self.knowledge_graph_config,
+                representation_factory=self.representation_factory,
             )
             for t in templates
         ]
@@ -116,6 +124,8 @@ class EnvironmentManager:
             reward_config=self.reward_config,
             curriculum_config=self.curriculum_config,
             gamma=self.gamma,
+            knowledge_graph_config=self.knowledge_graph_config,
+            representation_factory=self.representation_factory,
         )
         # Worker scheduling differs, but template/prior identity remains paired across arms.
         env.np_random = np.random.default_rng(np.random.SeedSequence([self.seed, 10, worker]))

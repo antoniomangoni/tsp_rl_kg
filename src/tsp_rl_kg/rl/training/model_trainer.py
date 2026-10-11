@@ -1,4 +1,5 @@
 import traceback
+from copy import deepcopy
 
 from loguru import logger
 
@@ -7,16 +8,28 @@ from tsp_rl_kg.config import (
     AlgorithmConfig,
     EvaluationConfig,
     ModelConfig,
-    RLBackend,
 )
 from tsp_rl_kg.rl.training.backends.base import TrainingBackend
-from tsp_rl_kg.rl.training.backends.sb3 import SB3TrainingBackend
+from tsp_rl_kg.rl.training.backends.registry import BACKENDS
 from tsp_rl_kg.rl.training.evaluation import EpisodeEvaluator
 from tsp_rl_kg.rl.training.metrics import TrainingMetrics
 
 
 class ModelTrainer:
-    def __init__(self, env, eval_env, device, evaluation_config: EvaluationConfig | None = None):
+    def __init__(
+        self,
+        env,
+        eval_env,
+        device,
+        evaluation_config: EvaluationConfig | None = None,
+        *,
+        backend_factory=None,
+        worker_factories=None,
+        component_factories=None,
+    ):
+        self.backend_factory = backend_factory
+        self.worker_factories = worker_factories
+        self.component_factories = component_factories
         self.env = env
         self.eval_env = eval_env
         self.device = device
@@ -35,7 +48,7 @@ class ModelTrainer:
         if agent_model_config is None:
             agent_model_config = AgentModelConfig()
 
-        self.backend = self._create_backend(self.algorithm_config, agent_model_config)
+        self.backend = self._create_backend(self.algorithm_config, deepcopy(agent_model_config))
         logger.info(f"Creating {self.backend.name} backend")
         self.backend.build()
         logger.info(f"{self.backend.name} backend created successfully")
@@ -45,19 +58,17 @@ class ModelTrainer:
         algorithm_config: AlgorithmConfig,
         agent_model_config: AgentModelConfig,
     ) -> TrainingBackend:
-        if algorithm_config.backend == RLBackend.SB3:
-            return SB3TrainingBackend(
-                env=self.env,
-                eval_env=self.eval_env,
-                device=self.device,
-                algorithm_config=algorithm_config,
-                agent_model_config=agent_model_config,
-                evaluation_config=self.evaluation_config,
-                metrics=self.metrics,
-            )
-        raise NotImplementedError(
-            f"Unsupported backend '{algorithm_config.backend.value}'. "
-            "Only the SB3 backend is wired so far."
+        factory = self.backend_factory or BACKENDS.get(algorithm_config.backend.value)
+        return factory(
+            env=self.env,
+            eval_env=self.eval_env,
+            device=self.device,
+            algorithm_config=algorithm_config,
+            agent_model_config=agent_model_config,
+            evaluation_config=self.evaluation_config,
+            metrics=self.metrics,
+            worker_factories=self.worker_factories,
+            component_factories=self.component_factories,
         )
 
     def _normalise_algorithm_config(
@@ -65,7 +76,7 @@ class ModelTrainer:
         algorithm_config: AlgorithmConfig | ModelConfig | dict,
     ) -> AlgorithmConfig:
         if isinstance(algorithm_config, AlgorithmConfig):
-            return algorithm_config
+            return deepcopy(algorithm_config)
         if isinstance(algorithm_config, ModelConfig):
             return AlgorithmConfig.from_legacy_model_config(algorithm_config)
         if {"backend", "algorithm", "policy_name", "hyperparameters"}.intersection(
@@ -122,7 +133,8 @@ class ModelTrainer:
         return float(metrics.get("mean_episode_length", 0.0))
 
     def get_model_artifact_name(self, experiment_name: str) -> str:
-        return f"{self._require_backend().name}_custom_env_{experiment_name}.zip"
+        backend = self._require_backend()
+        return f"{backend.name}_custom_env_{experiment_name}{backend.artifact_suffix}"
 
     def save_model(self, path):
         logger.info(f"Saving model to {path}")

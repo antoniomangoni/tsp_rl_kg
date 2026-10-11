@@ -4,7 +4,7 @@ A research engineering project combining knowledge graphs with reinforcement lea
 decision-making in a custom game environment. The agent navigates a procedurally generated world
 modelled as a Travelling Salesman Problem (TSP), using a hybrid CNN-GAT policy that fuses visual
 observations with a dynamic knowledge graph built from discovered terrain and entity data. Training
-is handled by a composable backend layer (SB3 PPO and DQN) and an ablation study CLI for
+is handled by a composable backend layer (SB3 PPO, DQN, and A2C) and an ablation study CLI for
 systematic experiments across different KG completeness configurations.
 
 ## Key Features
@@ -12,7 +12,8 @@ systematic experiments across different KG completeness configurations.
 - Custom game environment with procedurally generated terrain
 - Dynamic Knowledge Graph integration
 - Hybrid CNN-GAT model for processing visual and graph-based inputs
-- Composable RL backend layer with SB3 PPO and DQN support
+- Composable RL backend layer with SB3 PPO, DQN, and A2C support
+- Configurable layered/tile graph representations and independent model branches (CNN, GAT, GINE)
 - Ablation study across different KG completeness levels
 
 ## System Overview
@@ -152,6 +153,7 @@ frames. `simulate` exports `game_world.npy`, `terrain_dict.json`, and
 ```bash
 uv run tsp train --algorithm PPO
 uv run tsp train --algorithm DQN
+uv run tsp train --algorithm A2C
 uv run tsp train --config configs/train.json
 uv run tsp train --config configs/train_namespaced.json
 ```
@@ -176,6 +178,13 @@ run); use the bounded example for setup checks.
 See [training outputs and tracking](src/tsp_rl_kg/rl/training/README.md#outputs-and-tracking)
 for saved models, metrics, and failure diagnostics.
 
+## Component composition
+
+RL algorithms, knowledge-graph representations, and model branches are independently selectable.
+Run `uv run tsp-study --config configs/composable.toml` for a bounded example using A2C,
+merged tile graphs, and GINE. See [component configuration and extension contracts](docs/composability.md)
+for options, factory registration, constructor injection, and checkpoint compatibility.
+
 ## Observation and experiment reliability
 
 `kg_completeness` is the fraction of tiles initially known to the knowledge graph.
@@ -185,7 +194,7 @@ visual discovery; full completeness is initial knowledge, not permanent omniscie
 Every episode restores the pristine world. Headless and displayed training use the same
 semantic RGB policy image; sprites and HUD are only for human display.
 
-Observation schema 2 adds explicit node/edge counts and uses compact graph batches.
+Observation schema 4 includes explicit node/edge counts and uses compact graph batches.
 Saved configurations record `knowledge_semantics="initial_prior_v1"`. Older checkpoints
 require fresh training; historical artifacts remain available as legacy results.
 

@@ -14,7 +14,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from stable_baselines3.common.callbacks import BaseCallback
 
 from tsp_rl_kg.config import (
     AblationConfig,
@@ -100,17 +99,6 @@ def config_for(stage, arm="gnn", completeness=1.0, n_envs=8):
     )
 
 
-class Deadline(BaseCallback):
-    def __init__(self, seconds):
-        super().__init__()
-        self.deadline = time.monotonic() + seconds
-
-    def _on_step(self):
-        if time.monotonic() > self.deadline:
-            raise TimeoutError("Learnability seed exceeded its 30-minute CPU budget")
-        return True
-
-
 def metrics_summary(result):
     records = result["episodes"]
     successes = [r for r in records if r["success"]]
@@ -155,12 +143,10 @@ def train_to(trainer, budget, directory, deadline=None):
     if trainer.source_hash != revision():
         raise RuntimeError("Source changed during research run; restart with a fixed revision")
     backend = trainer.model_trainer.backend
-    remaining = max(0, budget - backend.model.num_timesteps)
+    remaining = max(0, budget - backend.progress.total_steps)
     if remaining:
-        backend.train(
-            remaining, str(directory), extra_callbacks=[] if deadline is None else [deadline]
-        )
-    backend.save(str(directory / "model.zip"))
+        backend.train(remaining, str(directory), deadline=deadline)
+    backend.save(str(directory / ("model" + backend.artifact_suffix)))
 
 
 def evaluate(trainer, directory, final=False):
@@ -196,9 +182,7 @@ def smoke(output):
         started = time.monotonic()
         try:
             trainer = prepare(config_for("smoke"), seed, directory, cpu=True)
-            train_to(
-                trainer, 200_000, directory, Deadline(max(0, 1800 - (time.monotonic() - started)))
-            )
+            train_to(trainer, 200_000, directory, started + 1800)
             result = evaluate(trainer, directory, final=True)["deterministic"]
             results.append(
                 dict(
@@ -260,9 +244,9 @@ def pilot(output, n_envs):
                     )
                     references[seed] = metrics_summary(reference)
                     write(directory / "reference.json", reference)
-                while trainer.model_trainer.backend.model.num_timesteps < budget:
+                while trainer.model_trainer.backend.progress.total_steps < budget:
                     next_step = min(
-                        budget, trainer.model_trainer.backend.model.num_timesteps + 100_000
+                        budget, trainer.model_trainer.backend.progress.total_steps + 100_000
                     )
                     train_to(trainer, next_step, phase_directory)
                     histories[seed].append(

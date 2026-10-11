@@ -13,12 +13,23 @@ class AgentModel(BaseFeaturesExtractor):
         observation_space: gym.spaces.Dict,
         features_dim: int = 128,
         model_config: AgentModelConfig | None = None,
+        feature_layout=None,
+        component_factories=None,
+        legacy_architecture=False,
     ):
         super().__init__(observation_space, features_dim=features_dim)
+        if legacy_architecture and model_config is not None:
+            from copy import deepcopy
+
+            model_config = deepcopy(model_config)
+            model_config.vision_fc_dims = [64]
+            model_config.graph_fc_dims = [64]
         self.encoder = HybridEncoder(
             observation_space=observation_space,
             features_dim=features_dim,
             model_config=model_config,
+            feature_layout=feature_layout,
+            component_factories=component_factories,
         )
         self.disable_vision = self.encoder.disable_vision
         self.disable_graph = self.encoder.disable_graph

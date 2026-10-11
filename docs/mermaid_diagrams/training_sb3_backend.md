@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TD
     SB3B["SB3TrainingBackend"]
-    ALG["SB3_ALGORITHMS\n{PPO, DQN}"]
+    ALG["AlgorithmSpec registry\n{PPO, DQN, A2C}"]
     MON["_ensure_monitored_env()\nMonitor(env)"]
     BUILD["build()"]
     LEARN["model.learn(...)"]
@@ -14,7 +14,8 @@ flowchart TD
 
     SB3B --> MON
     SB3B --> BUILD --> ALG
-    BUILD --> MODEL["stable_baselines3 model\n(policy + AgentModel extractor)"]
+    BUILD --> CORE[Model factory: independent branches and capacity resolution]
+    CORE --> MODEL["stable_baselines3 model\n(policy + AgentModel extractor)"]
 
     SB3B -->|"train()"| CURR
     CURR --> CB
@@ -23,7 +24,9 @@ flowchart TD
     CB --> LEARN
     EVCB --> LEARN
 
-    SB3B -->|"predict() / save()"| MODEL
+    SB3B -->|"predict() / save() / load()"| MODEL
+    SB3B --> PROGRESS[TrainingProgress: total steps and stop status]
+    SB3B --> WORKERS[Worker factories: Monitor and SubprocVecEnv]
     SB3B --> MET --> OUT["MetricsDict\nmean_reward, losses, exploration_rate"]
 ```
 

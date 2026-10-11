@@ -1,8 +1,6 @@
 import numpy as np
-import torch.nn as nn
 from loguru import logger
 from stable_baselines3.common.callbacks import BaseCallback
-from torch_geometric.nn import GATConv
 
 from tsp_rl_kg.rl.training.backends.base import CurriculumController
 
@@ -49,20 +47,13 @@ class CurriculumCallback(BaseCallback):
             else policy.features_extractor
         )
 
-        # Vision Processor
-        self.print_module_statistics(agent_model.vision_processor, "Vision Processor")
-
-        # Graph Processor
-        self.print_module_statistics(agent_model.graph_processor, "Graph Processor")
-
-        # Combined Fully Connected Layers
-        self.print_module_statistics(agent_model.fc, "Combined FC")
-
-        # Dropout layer doesn't have learnable parameters, so we skip it
+        self.print_module_statistics(agent_model.encoder, "Encoder")
 
     def print_module_statistics(self, module, module_name):
+        if module is None:
+            return
         for name, sub_module in module.named_modules():
-            if isinstance(sub_module, (nn.Conv2d, nn.Linear, GATConv)):
+            if any(True for _ in sub_module.parameters(recurse=False)):
                 self.print_layer_statistics(sub_module, f"{module_name} - {name}")
 
     def print_layer_statistics(self, layer, layer_name):

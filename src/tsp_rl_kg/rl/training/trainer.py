@@ -11,20 +11,12 @@ import mlflow
 import numpy as np
 import torch
 from loguru import logger
-from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import SubprocVecEnv
 
-from tsp_rl_kg.config import TrainingConfig
+from tsp_rl_kg.config import TrainingConfig, resolve_training_config
 from tsp_rl_kg.graph.feature_encoder import build_feature_encoder
 from tsp_rl_kg.rl.custom_env import CustomEnv
 from tsp_rl_kg.rl.training.environment_manager import EnvironmentManager
 from tsp_rl_kg.rl.training.model_trainer import ModelTrainer
-
-
-def make_worker(manager, worker):
-    return Monitor(
-        manager.make_env(worker=worker), info_keywords=("is_success", "laps", "efficiency")
-    )
 
 
 class Trainer:
@@ -34,6 +26,9 @@ class Trainer:
         *,
         results_dir: str,
         feature_encoder=None,
+        backend_factory=None,
+        representation_factory=None,
+        component_factories=None,
     ):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         logger.info(f"Using device: {self.device}")
@@ -42,8 +37,14 @@ class Trainer:
         self._feature_encoder_override = feature_encoder
         self.feature_encoder = feature_encoder
         self._closed = False
+        self.backend_factory = backend_factory
+        self.representation_factory = representation_factory
+        self.component_factories = component_factories
 
     def setup(self, config: TrainingConfig | dict, seed: int | None = None):
+        if hasattr(self, "env"):
+            self.close()
+        self._closed = False
         try:
             self._setup(config, seed)
         except BaseException:
@@ -54,7 +55,13 @@ class Trainer:
         if self._closed:
             return
         self._closed = True
-        for name in ("training_env", "env", "eval_env", "test_env"):
+        backend = getattr(getattr(self, "model_trainer", None), "backend", None)
+        if backend is not None:
+            try:
+                backend.close()
+            except Exception:
+                logger.exception("Failed to close training backend")
+        for name in ("env", "eval_env", "test_env"):
             env = getattr(self, name, None)
             if env is not None:
                 try:
@@ -65,6 +72,9 @@ class Trainer:
     def _setup(self, config: TrainingConfig | dict, seed: int | None = None):
         if isinstance(config, dict):
             config = TrainingConfig.from_dict(config)
+        self.requested_config = config.to_dict()
+        config = resolve_training_config(config)
+        config.kg_completeness = self.current_kg_completeness
         self.config = config
 
         if seed is not None:
@@ -73,12 +83,6 @@ class Trainer:
             torch.manual_seed(seed)
             if torch.cuda.is_available():
                 torch.cuda.manual_seed_all(seed)
-
-        # Propagate ablation flags to AgentModelConfig
-        agent_model_config = config.agent_model
-        agent_model_config.disable_vision = config.ablation.disable_vision
-        agent_model_config.disable_graph = config.ablation.disable_graph
-        agent_model_config.use_path_queries = config.ablation.use_path_queries
 
         self.feature_encoder = self._feature_encoder_override
         if self.feature_encoder is None:
@@ -100,27 +104,32 @@ class Trainer:
             curriculum_config=config.curriculum,
             evaluation_config=config.evaluation,
             gamma=float(config.algorithm.hyperparameters["gamma"]),
+            knowledge_graph_config=config.knowledge_graph,
+            representation_factory=self.representation_factory,
         )
 
         logger.info("Creating environment")
         self.env: CustomEnv = self.env_manager.make_env()
         self.eval_env = self.env_manager.make_eval_env(self.env.simulation_manager.game_managers)
-        self.training_env = (
-            self.env
-            if config.n_envs == 1
-            else SubprocVecEnv(
-                [partial(make_worker, self.env_manager, i) for i in range(config.n_envs)],
-                start_method="spawn",
-            )
+        worker_factories = (
+            [partial(self.env_manager.make_env, worker=i) for i in range(config.n_envs)]
+            if config.n_envs > 1
+            else None
         )
-
         self.model_trainer = ModelTrainer(
-            self.training_env,
+            self.env,
             self.eval_env,
             self.device,
             evaluation_config=config.evaluation,
+            backend_factory=self.backend_factory,
+            worker_factories=worker_factories,
+            component_factories=self.component_factories,
         )
         self.model_trainer.create_model(config.algorithm, config.agent_model)
+        # Backend construction resolves architecture capacity on its private config copy.
+        resolved_model = getattr(self.model_trainer.backend, "agent_model_config", None)
+        if resolved_model is not None:
+            self.config.agent_model = resolved_model
 
     def _flatten_mlflow_params(
         self,
@@ -171,6 +180,9 @@ class Trainer:
         self._log_run_context(experiment_name)
         Path(experiment_dir, "manifests.json").write_text(
             json.dumps(self.env_manager.manifest(), indent=2)
+        )
+        Path(experiment_dir, "requested_config.json").write_text(
+            json.dumps(self.requested_config, indent=2)
         )
         Path(experiment_dir, "resolved_config.json").write_text(
             json.dumps(self.config.to_dict(), indent=2)

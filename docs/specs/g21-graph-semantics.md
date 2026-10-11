@@ -39,7 +39,8 @@ task bookkeeping without revealing unknown goal locations. Navigation remains pa
 
 `node_features`: semantic encoder output followed by named fields
 `relative_x, relative_y, is_player, visited, is_start`. Relative offsets are divided
-by `max(1, map_side-1)`. Task flags occur on known outpost entity nodes. Never overwrite
+by `max(1, map_side-1)`. Task flags occur on known outpost entity nodes in `layered_grid`, or known outpost tile
+nodes in `tile_graph`. Never overwrite
 semantic columns; preserve raw-int, one-hot and embedding-lookup encodings.
 
 `edge_attr`: semantic edge encoding followed by signed `dx, dy`; reverse edges negate
@@ -57,8 +58,11 @@ capacity overflow or accept invalid counts, indices or nonfinite real features.
 
 ## Graph and policy
 
-Keep stable internal IDs and node-to-tile metadata. Policy graphs contain known
-terrain nodes, real known entity nodes, and one player; omit empty entity slots.
+Keep stable internal IDs and node-to-tile metadata. The default layered policy graph contains known
+terrain nodes, real known entity nodes, and one player; omit empty entity slots. The alternate
+tile graph concatenates terrain/entity semantics per known tile and retains one player.
+GraphSnapshot metadata carries coordinates, roles, player identity, and outpost membership
+independently of the internal layout. Projection must retain exactly one player.
 Use vectorized masks for induced subgraphs and batch construction, relabel local
 indices, and offset edges by cumulative real-node counts. No cross-sample edges.
 
@@ -86,7 +90,7 @@ Regression coverage must establish executable reference energy, correct closure 
 truncation, reset restoration, fixed-trace completeness invariance of task signals,
 unknown-state isolation, nested priors, display-independent vision, valid graph
 geometry, padding and batch isolation, masked path queries, deterministic train/eval
-log probabilities, and PPO/DQN save/reload behavior.
+log probabilities, and PPO/DQN/A2C save/reload behavior.
 
 Run unit/integration checks on PRs. The nightly smoke, pilot and graph-only learning
 gates provide separate evidence of learning; shape/gradient tests do not certify them.

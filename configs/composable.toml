@@ -1,0 +1,74 @@
+[study]
+mlflow_experiment_name = "example-composable"
+kg_completeness_values = [0.5]
+
+[study.base_config]
+total_timesteps = 8
+kg_completeness = 0.5
+seeds = [42]
+
+[study.base_config.game_manager]
+num_tiles = 5
+screen_size = 20
+vision_range = 1
+headless = true
+
+[study.base_config.simulation_manager]
+number_of_environments = 8
+number_of_curricula = 2
+min_episodes_per_curriculum = 1
+
+[study.base_config.algorithm]
+algorithm = "PPO"
+
+[study.base_config.algorithm.hyperparameters]
+n_steps = 8
+batch_size = 4
+learning_rate = 0.0003
+gamma = 0.99
+
+[study.base_config.curriculum]
+min_episodes_per_curriculum = 1
+performance_threshold = 0.5
+
+[study.base_config.episode]
+max_episode_steps = 8
+max_steps_without_progress = 4
+
+[study.base_config.evaluation]
+eval_freq = 4
+n_eval_episodes = 1
+final_eval_episodes = 2
+
+[study.base_config.feature_encoding]
+strategy = "one_hot"
+
+[[study.experiments]]
+name = "a2c_layered"
+[study.experiments.algorithm]
+algorithm = "A2C"
+[study.experiments.algorithm.hyperparameters]
+n_steps = 4
+
+[[study.experiments]]
+name = "ppo_tiles"
+[study.experiments.config_overrides.knowledge_graph]
+representation = "tile_graph"
+
+[[study.experiments]]
+name = "dqn_tiles_gine"
+[study.experiments.algorithm]
+algorithm = "DQN"
+[study.experiments.algorithm.hyperparameters]
+buffer_size = 64
+learning_starts = 0
+batch_size = 4
+train_freq = 1
+[study.experiments.config_overrides.knowledge_graph]
+representation = "tile_graph"
+[study.experiments.config_overrides.agent_model.graph]
+kind = "gine"
+[study.experiments.config_overrides.agent_model.graph.options]
+num_layers = 2
+hidden_dim = 32
+fc_dims = [64]

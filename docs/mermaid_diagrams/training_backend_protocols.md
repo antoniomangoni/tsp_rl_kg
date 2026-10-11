@@ -4,10 +4,14 @@
 classDiagram
     class TrainingBackend {
       +name: str
+      +artifact_suffix: str
+      +progress: TrainingProgress
       +build() None
-      +train(total_timesteps, output_dir) None
+      +train(total_timesteps, output_dir, deadline) None
       +predict(observation, deterministic)
       +save(path) str
+      +load(path) None
+      +close() None
       +collect_metrics() MetricsDict
     }
 

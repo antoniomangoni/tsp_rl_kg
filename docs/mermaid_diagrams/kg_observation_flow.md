@@ -1,4 +1,4 @@
-# Knowledge and observations (schema v2)
+# Knowledge and observations (schema v4)
 
 ```mermaid
 flowchart TD
@@ -8,12 +8,14 @@ flowchart TD
     Prior --> Memory[KnowledgeState remembered tiles]
     World --> Sense[Local sensing / scout / direct actions]
     Sense --> Memory
-    Memory --> Graph[Known induced graph with local node IDs]
-    World --> Vision[Canonical semantic RGB window]
-    Graph --> Pad[Padded observations + node/edge counts]
+    Memory --> Representation[Layered-grid or tile-graph representation]
+    Representation --> Graph[GraphSnapshot: local IDs and named metadata]
+    Graph --> Annotate[Task and signed geometry annotations]
+    World --> Vision[Compact semantic tile window]
+    Annotate --> Pad[Padded observations + node/edge counts]
     Vision --> Pad
     Pad --> Compact[Compact per-sample graph batch]
-    Compact --> GAT[GAT and real-node pooling]
+    Compact --> Encoder[GAT or GINE with player-attention readout]
 ```
 
 Completeness affects initial knowledge only. Sensing controls visual discovery independently.

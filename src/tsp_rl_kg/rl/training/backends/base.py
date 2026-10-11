@@ -42,13 +42,29 @@ class TransitionCollectionStats:
     last_episode_id: int
 
 
+@dataclass(frozen=True)
+class TrainingProgress:
+    total_steps: int
+    should_stop: bool = False
+
+
 @runtime_checkable
 class TrainingBackend(Protocol):
     name: str
+    artifact_suffix: str
+
+    @property
+    def progress(self) -> TrainingProgress: ...
+
+    def load(self, path: str) -> None: ...
+
+    def close(self) -> None: ...
 
     def build(self) -> None: ...
 
-    def train(self, total_timesteps: int, output_dir: str | None = None) -> None: ...
+    def train(
+        self, total_timesteps: int, output_dir: str | None = None, *, deadline: float | None = None
+    ) -> None: ...
 
     def predict(self, observation: ObservationDict, deterministic: bool = True): ...
 

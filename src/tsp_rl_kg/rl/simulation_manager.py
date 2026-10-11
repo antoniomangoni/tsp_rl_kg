@@ -25,6 +25,8 @@ class SimulationManager:
         game_managers: list[GameManager] | None = None,
         curriculum_config: CurriculumConfig | None = None,
         rng=None,
+        knowledge_graph_config=None,
+        representation_factory=None,
     ):
         self.rng = rng if rng is not None else np.random.default_rng()
         self.curriculum_config = curriculum_config or CurriculumConfig()
@@ -46,6 +48,8 @@ class SimulationManager:
 
         self.logger = logger
         self.feature_encoder = feature_encoder
+        self.knowledge_graph_config = knowledge_graph_config
+        self.representation_factory = representation_factory
 
         if game_managers is not None:
             self.game_managers = sorted(
@@ -103,6 +107,8 @@ class SimulationManager:
                     plot=plot,
                     feature_encoder=self.feature_encoder,
                     rng=self.rng,
+                    knowledge_graph_config=self.knowledge_graph_config,
+                    representation_factory=self.representation_factory,
                 )
             except ValueError as error:
                 if "outposts" not in str(error):

@@ -5,14 +5,14 @@ import numpy as np
 import pygame
 from loguru import logger
 
-from tsp_rl_kg.config import GameManagerConfig
+from tsp_rl_kg.config import GameManagerConfig, KnowledgeGraphConfig
 from tsp_rl_kg.game_world.actions import ActionType
 from tsp_rl_kg.game_world.agent import Agent
 from tsp_rl_kg.game_world.environment import Environment
 from tsp_rl_kg.game_world.heightmap_generator import HeightmapGenerator
 from tsp_rl_kg.game_world.play_recorder import PlayRecorder
 from tsp_rl_kg.game_world.world_template import WorldTemplate
-from tsp_rl_kg.graph.projection import ProjectionPolicy
+from tsp_rl_kg.graph.projection import KHopProjection, ProjectionPolicy
 from tsp_rl_kg.knowledge.knowledge_graph import KnowledgeGraph
 from tsp_rl_kg.renderer import Renderer
 from tsp_rl_kg.rl.target import Target_Manager
@@ -55,6 +55,8 @@ class GameManager:
         num_tiles: int | None = None,
         screen_size: int | None = None,
         vision_range: int | None = None,
+        knowledge_graph_config: KnowledgeGraphConfig | None = None,
+        representation_factory=None,
     ):
         if config is not None:
             self._config = config
@@ -73,6 +75,8 @@ class GameManager:
         self.running = True
         self.plot = plot
         self.feature_encoder = feature_encoder
+        self.knowledge_graph_config = knowledge_graph_config or KnowledgeGraphConfig()
+        self.representation_factory = representation_factory
         self.headless = self._config.headless
         self.human_mode = self._config.human_mode
         self.use_random_human_actions = self._config.use_random_human_actions
@@ -133,6 +137,8 @@ class GameManager:
         self.world_template = WorldTemplate.capture(self.environment)
 
     def init_knowledge_graph(self, projection=None, completeness=0.5, seed=0):
+        if projection is None and self.knowledge_graph_config.projection == "k_hop":
+            projection = KHopProjection(self.knowledge_graph_config.distance)
         self.kg_class = KnowledgeGraph(
             self.environment,
             self.vision_range,
@@ -142,6 +148,11 @@ class GameManager:
             completion=completeness,
             seed=seed,
             template=self.world_template,
+            representation=(
+                self.representation_factory()
+                if self.representation_factory
+                else self.knowledge_graph_config.representation
+            ),
         )
         self.agent_controler.get_kg(self.kg_class)
 

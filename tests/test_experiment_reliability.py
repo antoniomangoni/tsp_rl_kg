@@ -120,7 +120,7 @@ def test_dqn_weight_logging_uses_online_network():
         )
     )
     callback.print_weight_statistics()
-    extractor.vision_processor.named_modules.assert_called_once()
+    extractor.encoder.named_modules.assert_called_once()
 
 
 def test_output_directories_are_unique(tmp_path, monkeypatch):

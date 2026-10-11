@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from enum import Enum
+
+from tsp_rl_kg.composition import RegisteredName
+from tsp_rl_kg.rl.algorithms import ALGORITHMS
 
 OBSERVATION_SCHEMA_VERSION = 4
 KNOWLEDGE_SEMANTICS = "initial_prior_v1"
@@ -20,10 +24,16 @@ class RLBackend(str, Enum):
     CUSTOM = "custom"
 
     @classmethod
-    def from_value(cls, value: RLBackend | str) -> RLBackend:
+    def from_value(cls, value: RLBackend | str) -> RLBackend | RegisteredName:
         if isinstance(value, cls):
             return value
-        return cls(value.lower())
+        try:
+            return cls(value.lower())
+        except ValueError:
+            from tsp_rl_kg.rl.training.backends.registry import BACKENDS
+
+            BACKENDS.get(value.lower())
+            return RegisteredName(value.lower())
 
 
 class AlgorithmName(str, Enum):
@@ -33,10 +43,14 @@ class AlgorithmName(str, Enum):
     SAC = "SAC"
 
     @classmethod
-    def from_value(cls, value: AlgorithmName | str) -> AlgorithmName:
+    def from_value(cls, value: AlgorithmName | str) -> AlgorithmName | RegisteredName:
         if isinstance(value, cls):
             return value
-        return cls(value.upper())
+        try:
+            return cls(value.upper())
+        except ValueError:
+            ALGORITHMS.get(value.upper())
+            return RegisteredName(value.upper())
 
 
 class RewardComponent(str, Enum):
@@ -126,44 +140,15 @@ def default_algorithm_hyperparameters(
 ) -> dict[str, int | float | bool | str]:
     """Return baseline hyperparameters for the selected algorithm."""
 
-    algorithm = AlgorithmName.from_value(algorithm)
-
-    if algorithm == AlgorithmName.PPO:
-        return {**ModelConfig().to_dict(), "ent_coef": 0.01}
-    if algorithm == AlgorithmName.DQN:
-        return {
-            "learning_rate": 1e-4,
-            "buffer_size": 100_000,
-            "learning_starts": 1_000,
-            "batch_size": 64,
-            "train_freq": 4,
-            "gamma": 0.99,
-        }
-    if algorithm == AlgorithmName.A2C:
-        return {
-            "learning_rate": 7e-4,
-            "n_steps": 5,
-            "gamma": 0.99,
-        }
-    if algorithm == AlgorithmName.SAC:
-        return {
-            "learning_rate": 3e-4,
-            "buffer_size": 1_000_000,
-            "learning_starts": 100,
-            "batch_size": 256,
-            "train_freq": 1,
-            "gamma": 0.99,
-        }
-
-    raise NotImplementedError(f"No default hyperparameters defined for {algorithm.value}")
+    return deepcopy(ALGORITHMS.get(str(AlgorithmName.from_value(algorithm).value)).defaults)
 
 
 @dataclass
 class AlgorithmConfig:
     """Backend and algorithm selection for the training stack."""
 
-    backend: RLBackend = RLBackend.SB3
-    algorithm: AlgorithmName = AlgorithmName.PPO
+    backend: RLBackend | RegisteredName = RLBackend.SB3
+    algorithm: AlgorithmName | RegisteredName = AlgorithmName.PPO
     policy_name: str = "MultiInputPolicy"
     verbose: int = 1
     tensorboard_run_name: str | None = None
@@ -330,6 +315,31 @@ class EpisodeConfig:
 
 
 @dataclass
+class ComponentConfig:
+    kind: str
+    options: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if not self.kind or not isinstance(self.options, dict):
+            raise ValueError("Component requires a nonempty kind and mapping options")
+
+
+@dataclass
+class KnowledgeGraphConfig:
+    representation: str = "layered_grid"
+    projection: str = "full"
+    distance: int = 2
+
+    def __post_init__(self):
+        if not self.representation:
+            raise ValueError("Graph representation must be nonempty")
+        if self.projection not in {"full", "k_hop"}:
+            raise ValueError("Graph projection must be full or k_hop")
+        if not isinstance(self.distance, int) or self.distance < 0:
+            raise ValueError("Projection distance must be a nonnegative integer")
+
+
+@dataclass
 class AgentModelConfig:
     # VisionProcessor defaults
     vision_num_conv_layers: int = 2
@@ -353,7 +363,17 @@ class AgentModelConfig:
     disable_vision: bool = False
     disable_graph: bool = False
 
+    vision: ComponentConfig | None = None
+    graph: ComponentConfig | None = None
+    status: ComponentConfig | None = None
+    queries: ComponentConfig | None = None
+    fusion: ComponentConfig | None = None
+
     def __post_init__(self):
+        for name in ("vision", "graph", "status", "queries", "fusion"):
+            value = getattr(self, name)
+            if isinstance(value, dict):
+                setattr(self, name, ComponentConfig(**value))
         if self.parameter_budget is not None and self.parameter_budget < 1:
             raise ValueError("parameter_budget must be positive or None")
         if not self.fusion_dims or any(v < 1 for v in self.fusion_dims):
@@ -454,6 +474,7 @@ class TrainingConfig:
     seeds: list[int] = field(default_factory=lambda: [42, 123, 456])
     observation_schema_version: int = field(default=OBSERVATION_SCHEMA_VERSION, init=False)
     knowledge_semantics: str = field(default=KNOWLEDGE_SEMANTICS, init=False)
+    knowledge_graph: KnowledgeGraphConfig = field(default_factory=KnowledgeGraphConfig)
 
     def __post_init__(self) -> None:
         if isinstance(self.game_manager, dict):
@@ -476,6 +497,8 @@ class TrainingConfig:
             self.reward = RewardConfig(**self.reward)
         if isinstance(self.episode, dict):
             self.episode = EpisodeConfig(**self.episode)
+        if isinstance(self.knowledge_graph, dict):
+            self.knowledge_graph = KnowledgeGraphConfig(**self.knowledge_graph)
         if isinstance(self.agent_model, dict):
             self.agent_model = AgentModelConfig(**self.agent_model)
         if isinstance(self.feature_encoding, dict):
@@ -572,6 +595,7 @@ class TrainingConfig:
             reward=RewardConfig(**d.get("reward", {})),
             n_envs=d.get("n_envs", 1),
             agent_model=AgentModelConfig(**agent_model_data),
+            knowledge_graph=KnowledgeGraphConfig(**d.get("knowledge_graph", {})),
             feature_encoding=FeatureEncodingConfig(**feature_encoding_data),
             ablation=AblationConfig(**ablation_data),
             total_timesteps=d.get("total_timesteps", 100_000),
@@ -582,3 +606,14 @@ class TrainingConfig:
     def to_dict(self) -> dict:
         """Serialize to a plain dict for JSON output."""
         return asdict(self)
+
+
+def resolve_training_config(config: TrainingConfig | dict) -> TrainingConfig:
+    """Resolve legacy ablations on an isolated copy; size models once the space is known."""
+    resolved = (
+        deepcopy(config) if isinstance(config, TrainingConfig) else TrainingConfig.from_dict(config)
+    )
+    resolved.agent_model.disable_vision = resolved.ablation.disable_vision
+    resolved.agent_model.disable_graph = resolved.ablation.disable_graph
+    resolved.agent_model.use_path_queries = resolved.ablation.use_path_queries
+    return resolved

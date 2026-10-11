@@ -112,3 +112,9 @@ records, and successful-tour efficiency separately from failure-inclusive effici
 Research artifacts include terrain-disjoint template manifests, resolved configurations,
 source/dependency fingerprints, package versions, memory estimates, parameter counts,
 paired bootstrap intervals and a comparison plot. No missing seed is silently discarded.
+
+## Composition
+
+See [component configuration and extension contracts](../../../../docs/composability.md)
+for A2C, alternate graph topologies, GINE, factory injection, and checkpoint compatibility.
+Training setup preserves caller-owned config objects and records requested/resolved settings.

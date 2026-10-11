@@ -4,7 +4,6 @@ from dataclasses import replace
 
 import gymnasium as gym
 import numpy as np
-import torch
 
 from tsp_rl_kg.config import (
     AblationConfig,
@@ -16,6 +15,7 @@ from tsp_rl_kg.config import (
     SimulationManagerConfig,
 )
 from tsp_rl_kg.knowledge.state import validate_completeness
+from tsp_rl_kg.observation.assembler import GraphFeatureLayout, annotate_snapshot
 from tsp_rl_kg.observation.encoder import PaddedPyGObservationEncoder
 from tsp_rl_kg.observation.semantic_vision import compact_semantic_vision
 from tsp_rl_kg.rl.episode import EpisodeState, efficiency, sensing_memory
@@ -46,6 +46,8 @@ class CustomEnv(gym.Env):
         curriculum_config=None,
         gamma=0.99,
         world_seed=None,
+        knowledge_graph_config=None,
+        representation_factory=None,
     ):
         super().__init__()
         super().reset(seed=seed)
@@ -74,9 +76,15 @@ class CustomEnv(gym.Env):
             game_managers=game_managers,
             curriculum_config=curriculum_config or CurriculumConfig(),
             rng=np.random.default_rng(seed if world_seed is None else world_seed),
+            knowledge_graph_config=knowledge_graph_config,
+            representation_factory=representation_factory,
         )
         # Starting outpost depends on the world/run seed, never on completeness.
         for gm in self.simulation_manager.game_managers:
+            if knowledge_graph_config is not None:
+                gm.knowledge_graph_config = knowledge_graph_config
+            if representation_factory is not None:
+                gm.representation_factory = representation_factory
             template = gm.world_template
             rng = np.random.default_rng(
                 np.random.SeedSequence([seed, int(template.terrain_fingerprint[:8], 16)])
@@ -90,13 +98,14 @@ class CustomEnv(gym.Env):
         )
         self.current_game_index = 0
         self.set_current_game_manager()
-        self.max_nodes = self.kg.graph_manager.max_nodes
-        self.max_edges = self.kg.graph_manager.max_edges
+        self.max_nodes = self.kg.capacity.max_nodes
+        self.max_edges = self.kg.capacity.max_edges
+        self.feature_layout = GraphFeatureLayout(self.kg.capacity.node_features)
         self.encoder = PaddedPyGObservationEncoder(
             self.max_nodes,
             self.max_edges,
-            self.kg.graph.num_node_features + 5,
-            self.kg.graph.num_edge_features + 2,
+            self.kg.capacity.node_features + 5,
+            self.kg.capacity.edge_features + 2,
             (15, 2 * self.vision_range + 1, 2 * self.vision_range + 1),
             status_dim=2 * len(self.outpost_coords) + 5,
             num_outposts=len(self.outpost_coords),
@@ -227,24 +236,8 @@ class CustomEnv(gym.Env):
         return self._get_observation(), reward, terminated, truncated, info
 
     def _get_observation(self):
-        graph = self.kg.get_subgraph()
-        ids = graph.world_node_ids.cpu().numpy()
-        coords = self.kg.node_coordinates[ids]
-        levels = self.kg.node_levels[ids]
-        position = np.array(self.kg.player_pos)
-        extra = np.zeros((len(ids), 5), dtype=np.float32)
-        extra[:, :2] = (coords - position) / max(1, self.num_tiles - 1)
-        extra[:, 2] = levels == self.kg.player_z_level
-        for i, (coord, level) in enumerate(zip(coords, levels, strict=False)):
-            p = tuple(coord)
-            if level == self.kg.entity_z_level and self.kg.state.entities[p] == 5:
-                extra[i, 3] = p in self.episode.visited
-                extra[i, 4] = p == self.episode.start
-        graph.x = torch.cat([graph.x, torch.from_numpy(extra)], dim=1)
-        source, dest = graph.edge_index.numpy()
-        directions = coords[dest] - coords[source]
-        graph.edge_attr = torch.cat(
-            [graph.edge_attr, torch.tensor(directions, dtype=torch.float32)], dim=1
+        graph = annotate_snapshot(
+            self.kg.snapshot(), self.kg.player_pos, self.num_tiles, self.episode
         )
         return self.encoder.encode(
             graph,

@@ -4,7 +4,7 @@ from typing import Protocol, runtime_checkable
 
 import torch
 from torch_geometric.data import Data
-from torch_geometric.utils import k_hop_subgraph
+from torch_geometric.utils import k_hop_subgraph, subgraph
 
 
 @runtime_checkable
@@ -16,6 +16,8 @@ class KHopProjection:
     """Extract a k-hop subgraph around a given node."""
 
     def __init__(self, distance: int):
+        if distance < 0:
+            raise ValueError("Projection distance must be nonnegative")
         self._distance = distance
 
     @property
@@ -30,13 +32,21 @@ class KHopProjection:
             relabel_nodes=True,
             num_nodes=graph.num_nodes,
         )
+        player = graph.get("player_index")
+        if player is not None and not (subset == player).any():
+            subset = torch.unique(torch.cat([subset, torch.tensor([player])]), sorted=True)
+            sub_edge_index, attrs = subgraph(
+                subset, edge_index, graph.edge_attr, relabel_nodes=True, num_nodes=graph.num_nodes
+            )
+        else:
+            attrs = graph.edge_attr[edge_mask]
         return Data(
             world_node_ids=(
                 graph.world_node_ids[subset] if graph.get("world_node_ids") is not None else subset
             ),
             x=graph.x[subset],
             edge_index=sub_edge_index,
-            edge_attr=graph.edge_attr[edge_mask],
+            edge_attr=attrs,
         )
 
 
