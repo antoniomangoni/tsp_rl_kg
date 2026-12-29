@@ -1,0 +1,25 @@
+{
+ "seed": 123,
+ "control": "random",
+ "kg_completeness": 0.5,
+ "train_worlds": 500,
+ "val_worlds": 2000,
+ "episodes": 2000,
+ "success_rate": 1.0,
+ "reasons": {
+  "success": 2000
+ },
+ "mean_steps": 10.387,
+ "efficiency_mean_all": 0.6954119321652231,
+ "efficiency_median_success": 0.8352713178294574,
+ "excess_energy_median_success": 3.0,
+ "optimal_tour_share_success": 0.4065,
+ "decisions_mean": 3.9455,
+ "option_types": {
+  "outpost": 1660,
+  "frontier": 4480,
+  "return": 1751
+ },
+ "fallback_steps": 0,
+ "seconds": 90.2
+}

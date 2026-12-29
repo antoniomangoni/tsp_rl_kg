@@ -1,0 +1,34 @@
+{
+ "random": {
+  "episodes": 100,
+  "distinct_worlds": 20,
+  "success_rate": 0.16,
+  "worlds_never_solved": 11,
+  "reasons": {
+   "step_limit": 30,
+   "success": 16,
+   "no_progress": 54
+  },
+  "mean_steps": 73.17
+ },
+ "remembered_bfs": {
+  "episodes": 20,
+  "distinct_worlds": 20,
+  "success_rate": 1.0,
+  "worlds_never_solved": 0,
+  "reasons": {
+   "success": 20
+  },
+  "mean_steps": 7.2
+ },
+ "full_knowledge": {
+  "episodes": 20,
+  "distinct_worlds": 20,
+  "success_rate": 1.0,
+  "worlds_never_solved": 0,
+  "reasons": {
+   "success": 20
+  },
+  "mean_steps": 7.6
+ }
+}

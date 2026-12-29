@@ -1,0 +1,30 @@
+{
+ "stage": "pilot",
+ "num_tiles": 12,
+ "outposts": 3,
+ "max_episode_steps": 300,
+ "seed": 7,
+ "control": "random",
+ "kg_completeness": 0.0,
+ "train_worlds": 150,
+ "val_worlds": 2000,
+ "episodes": 2000,
+ "success_rate": 0.9865,
+ "reasons": {
+  "success": 1973,
+  "step_limit": 27
+ },
+ "mean_steps": 100.867,
+ "efficiency_mean_all": 0.3448789587208515,
+ "efficiency_median_success": 0.2884012539184953,
+ "excess_energy_median_success": 184.0,
+ "optimal_tour_share_success": 0.027369488089204256,
+ "decisions_mean": 23.9735,
+ "option_types": {
+  "frontier": 42819,
+  "outpost": 3353,
+  "return": 1775
+ },
+ "fallback_steps": 0,
+ "seconds": 454.0
+}

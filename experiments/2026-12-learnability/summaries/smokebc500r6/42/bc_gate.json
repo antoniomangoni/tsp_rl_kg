@@ -1,0 +1,183 @@
+{
+ "seed": 42,
+ "stages": [
+  {
+   "stage": "bc",
+   "samples": 7102,
+   "final_loss": 0.1841466724872589,
+   "rollout_success_train": 1.0,
+   "seconds": 578.5,
+   "deterministic": {
+    "success_rate": 0.703,
+    "reasons": {
+     "success": 1406,
+     "no_progress": 593,
+     "step_limit": 1
+    },
+    "mean_steps": 20.5525
+   },
+   "stochastic": {
+    "success_rate": 0.881,
+    "reasons": {
+     "success": 1762,
+     "no_progress": 226,
+     "step_limit": 12
+    },
+    "mean_steps": 16.355
+   }
+  },
+  {
+   "stage": "dagger1",
+   "samples": 13571,
+   "final_loss": 0.0010064443340525031,
+   "rollout_success_train": 0.858,
+   "seconds": 1446.2,
+   "deterministic": {
+    "success_rate": 0.7605,
+    "reasons": {
+     "success": 1521,
+     "no_progress": 477,
+     "step_limit": 2
+    },
+    "mean_steps": 18.3315
+   },
+   "stochastic": {
+    "success_rate": 0.8595,
+    "reasons": {
+     "success": 1719,
+     "no_progress": 271,
+     "step_limit": 10
+    },
+    "mean_steps": 15.5315
+   }
+  },
+  {
+   "stage": "dagger2",
+   "samples": 18403,
+   "final_loss": 0.0020960941910743713,
+   "rollout_success_train": 0.94,
+   "seconds": 1895.8,
+   "deterministic": {
+    "success_rate": 0.749,
+    "reasons": {
+     "success": 1498,
+     "no_progress": 500,
+     "step_limit": 2
+    },
+    "mean_steps": 18.6305
+   },
+   "stochastic": {
+    "success_rate": 0.8415,
+    "reasons": {
+     "success": 1683,
+     "no_progress": 312,
+     "step_limit": 5
+    },
+    "mean_steps": 15.8465
+   }
+  },
+  {
+   "stage": "dagger3",
+   "samples": 22246,
+   "final_loss": 0.00024585629580542445,
+   "rollout_success_train": 0.986,
+   "seconds": 2338.1,
+   "deterministic": {
+    "success_rate": 0.795,
+    "reasons": {
+     "success": 1590,
+     "no_progress": 407,
+     "step_limit": 3
+    },
+    "mean_steps": 16.7445
+   },
+   "stochastic": {
+    "success_rate": 0.853,
+    "reasons": {
+     "success": 1706,
+     "no_progress": 284,
+     "step_limit": 10
+    },
+    "mean_steps": 15.079
+   }
+  },
+  {
+   "stage": "dagger4",
+   "samples": 25803,
+   "final_loss": 8.37198895169422e-05,
+   "rollout_success_train": 0.992,
+   "seconds": 2774.4,
+   "deterministic": {
+    "success_rate": 0.8135,
+    "reasons": {
+     "success": 1627,
+     "no_progress": 369,
+     "step_limit": 4
+    },
+    "mean_steps": 15.7855
+   },
+   "stochastic": {
+    "success_rate": 0.858,
+    "reasons": {
+     "success": 1716,
+     "no_progress": 279,
+     "step_limit": 5
+    },
+    "mean_steps": 14.673
+   }
+  },
+  {
+   "stage": "dagger5",
+   "samples": 29345,
+   "final_loss": 4.907087713945657e-05,
+   "rollout_success_train": 0.996,
+   "seconds": 3217.7,
+   "deterministic": {
+    "success_rate": 0.823,
+    "reasons": {
+     "success": 1646,
+     "no_progress": 351,
+     "step_limit": 3
+    },
+    "mean_steps": 15.249
+   },
+   "stochastic": {
+    "success_rate": 0.857,
+    "reasons": {
+     "success": 1714,
+     "no_progress": 282,
+     "step_limit": 4
+    },
+    "mean_steps": 14.222
+   }
+  },
+  {
+   "stage": "dagger6",
+   "samples": 32988,
+   "final_loss": 2.4816265067784116e-05,
+   "rollout_success_train": 0.998,
+   "seconds": 3665.9,
+   "deterministic": {
+    "success_rate": 0.825,
+    "reasons": {
+     "success": 1650,
+     "no_progress": 349,
+     "step_limit": 1
+    },
+    "mean_steps": 15.2395
+   },
+   "stochastic": {
+    "success_rate": 0.858,
+    "reasons": {
+     "success": 1716,
+     "no_progress": 278,
+     "step_limit": 6
+    },
+    "mean_steps": 14.3565
+   }
+  }
+ ],
+ "train_worlds": 500,
+ "val_worlds": 2000,
+ "gate_passed": true
+}

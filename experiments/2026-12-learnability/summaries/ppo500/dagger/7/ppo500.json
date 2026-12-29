@@ -1,0 +1,124 @@
+{
+ "seed": 7,
+ "mode": "dagger",
+ "train_worlds": 500,
+ "val_worlds": 2000,
+ "points": [
+  {
+   "label": "init",
+   "ppo_steps": 0,
+   "seconds": 4000.3,
+   "deterministic": {
+    "success_rate": 0.832,
+    "reasons": {
+     "success": 1664,
+     "no_progress": 335,
+     "step_limit": 1
+    },
+    "mean_steps": 14.4425
+   },
+   "stochastic": {
+    "success_rate": 0.856,
+    "reasons": {
+     "success": 1712,
+     "no_progress": 286,
+     "step_limit": 2
+    },
+    "mean_steps": 14.0005
+   }
+  },
+  {
+   "label": "ppo50k",
+   "ppo_steps": 50000,
+   "seconds": 5305.8,
+   "deterministic": {
+    "success_rate": 0.662,
+    "reasons": {
+     "success": 1324,
+     "no_progress": 667,
+     "step_limit": 9
+    },
+    "mean_steps": 23.9715
+   },
+   "stochastic": {
+    "success_rate": 0.977,
+    "reasons": {
+     "success": 1954,
+     "step_limit": 17,
+     "no_progress": 29
+    },
+    "mean_steps": 14.098
+   }
+  },
+  {
+   "label": "ppo100k",
+   "ppo_steps": 100000,
+   "seconds": 6501.2,
+   "deterministic": {
+    "success_rate": 0.914,
+    "reasons": {
+     "success": 1828,
+     "no_progress": 169,
+     "step_limit": 3
+    },
+    "mean_steps": 12.2405
+   },
+   "stochastic": {
+    "success_rate": 0.9955,
+    "reasons": {
+     "success": 1991,
+     "step_limit": 2,
+     "no_progress": 7
+    },
+    "mean_steps": 8.7185
+   }
+  },
+  {
+   "label": "ppo150k",
+   "ppo_steps": 150000,
+   "seconds": 7611.0,
+   "deterministic": {
+    "success_rate": 0.869,
+    "reasons": {
+     "success": 1738,
+     "no_progress": 255,
+     "step_limit": 7
+    },
+    "mean_steps": 14.5015
+   },
+   "stochastic": {
+    "success_rate": 0.9955,
+    "reasons": {
+     "success": 1991,
+     "no_progress": 6,
+     "step_limit": 3
+    },
+    "mean_steps": 9.915
+   }
+  },
+  {
+   "label": "ppo200k",
+   "ppo_steps": 200000,
+   "seconds": 8282.4,
+   "deterministic": {
+    "success_rate": 0.8835,
+    "reasons": {
+     "success": 1767,
+     "no_progress": 232,
+     "step_limit": 1
+    },
+    "mean_steps": 12.6595
+   },
+   "stochastic": {
+    "success_rate": 0.991,
+    "reasons": {
+     "success": 1982,
+     "step_limit": 4,
+     "no_progress": 14
+    },
+    "mean_steps": 9.275
+   }
+  }
+ ],
+ "dagger_samples": 46878
+}

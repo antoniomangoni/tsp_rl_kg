@@ -1,0 +1,7 @@
+{
+ "deterministic": 0.1,
+ "stochastic": 0.3,
+ "seed": 123,
+ "elapsed_s": 4051.055657465011,
+ "gate_passed": false
+}

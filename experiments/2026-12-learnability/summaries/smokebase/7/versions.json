@@ -1,0 +1,10 @@
+{
+  "source_hash": "240245807fb9bb9227b2660091bc5aaba352432d3e184a948dea562457b7e4bd",
+  "python": "3.14.8",
+  "packages": {
+    "torch": "2.13.0",
+    "stable_baselines3": "2.9.0",
+    "numpy": "2.5.1",
+    "torch_geometric": "2.8.0.post1"
+  }
+}

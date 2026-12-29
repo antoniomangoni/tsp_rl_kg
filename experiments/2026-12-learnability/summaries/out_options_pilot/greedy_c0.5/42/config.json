@@ -1,0 +1,128 @@
+{
+  "game_manager": {
+    "number_of_outposts": 3,
+    "num_tiles": 12,
+    "screen_size": 480,
+    "vision_range": 2,
+    "headless": true,
+    "human_mode": false,
+    "use_random_human_actions": false,
+    "target_fps": 30,
+    "max_steps": null
+  },
+  "simulation_manager": {
+    "number_of_environments": 150,
+    "number_of_curricula": 1,
+    "min_episodes_per_curriculum": 1
+  },
+  "model_args": {
+    "num_actions": 11
+  },
+  "model_config": {
+    "n_steps": 250,
+    "batch_size": 50,
+    "learning_rate": 0.0003,
+    "gamma": 0.99
+  },
+  "algorithm": {
+    "backend": "sb3",
+    "algorithm": "PPO",
+    "policy_name": "MultiInputPolicy",
+    "verbose": 0,
+    "tensorboard_run_name": null,
+    "hyperparameters": {
+      "n_steps": 250,
+      "batch_size": 50,
+      "learning_rate": 0.0003,
+      "gamma": 0.99,
+      "ent_coef": 0.01,
+      "n_epochs": 5
+    }
+  },
+  "evaluation": {
+    "eval_freq": 1000000000,
+    "n_eval_episodes": 2000,
+    "deterministic": true,
+    "render": false,
+    "final_eval_episodes": 50
+  },
+  "curriculum": {
+    "min_episodes_per_curriculum": 20,
+    "performance_threshold": 0.8,
+    "success_rate_threshold": 0.8,
+    "window_size": 100
+  },
+  "episode": {
+    "max_episode_steps": 300,
+    "max_steps_without_progress": 100,
+    "max_game_worlds_trained_in": 100
+  },
+  "reward": {
+    "new_outpost_reward": 1.0,
+    "completion_reward": 10.0,
+    "penalty_per_step": -0.01,
+    "shaping_weight": 1.0
+  },
+  "n_envs": 1,
+  "agent_model": {
+    "vision_num_conv_layers": 2,
+    "vision_conv_channels": [
+      32,
+      32
+    ],
+    "vision_fc_dims": [
+      64
+    ],
+    "graph_num_gat_layers": 2,
+    "graph_gat_heads": [
+      2,
+      2
+    ],
+    "graph_fc_dims": [
+      64
+    ],
+    "gat_hidden_dim": 32,
+    "features_dim": 128,
+    "dropout": 0.0,
+    "fusion_dims": [
+      128
+    ],
+    "parameter_budget": 250000,
+    "use_path_queries": false,
+    "disable_vision": false,
+    "disable_graph": false,
+    "vision": null,
+    "graph": null,
+    "status": null,
+    "queries": null,
+    "fusion": null
+  },
+  "feature_encoding": {
+    "strategy": "one_hot",
+    "schema_path": null,
+    "embedding_path": null
+  },
+  "ablation": {
+    "disable_vision": false,
+    "disable_graph": false,
+    "disable_reward_components": [],
+    "disable_curriculum": true,
+    "use_path_queries": false
+  },
+  "total_timesteps": 1000000,
+  "kg_completeness": 0.5,
+  "seeds": [
+    42,
+    7,
+    123,
+    456,
+    789
+  ],
+  "observation_schema_version": 4,
+  "knowledge_semantics": "initial_prior_v1",
+  "knowledge_graph": {
+    "representation": "layered_grid",
+    "projection": "full",
+    "distance": 2
+  }
+}
